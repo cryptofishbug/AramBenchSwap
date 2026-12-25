@@ -58,13 +58,21 @@ AramBenchSwap.Core.dll
 
 ## 빌드와 테스트
 
-현재 프로젝트는 .NET Framework 4.0을 대상으로 하며 Windows의 Visual Studio/MSBuild로 빌드합니다.
+Windows에서 Visual Studio 2022 또는 Build Tools 2022의 MSBuild를 사용합니다. 저장소 루트에서 PowerShell로 실행하면 .NET Framework 4.0용 Debug 테스트를 매번 실행하고, 통과한 경우에만 Release 앱을 빌드합니다.
 
 ```powershell
-& 'C:\Program Files\Microsoft Visual Studio\2022\Community\Msbuild\Current\Bin\MSBuild.exe' .\tests\AramBenchSwap.Tests\AramBenchSwap.Tests.csproj /t:Rebuild /p:Configuration=Debug /v:minimal
-.\tests\AramBenchSwap.Tests\bin\Debug\AramBenchSwap.Tests.exe
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' | Select-Object -First 1
+if (!$msbuild) { throw 'MSBuild not found.' }
+& $msbuild .\AramBenchSwap.proj /v:minimal
+if ($LASTEXITCODE) { throw 'Verification failed.' }
+```
 
-& 'C:\Program Files\Microsoft Visual Studio\2022\Community\Msbuild\Current\Bin\MSBuild.exe' .\src\AramBenchSwap.App\AramBenchSwap.App.csproj /t:Rebuild /p:Configuration=Release /v:minimal
+기본 빌드는 오프라인 증분 빌드입니다. 전체 재빌드는 `/p:CleanBuild=true`를 추가하세요. .NET 4.0 참조 어셈블리가 없어 `MSB3644`가 발생하면 아래 명령을 한 번 실행하세요. NuGet에서 Microsoft의 참조 패키지 1.0.3을 내려받아 SHA-512를 검증하고 저장소 안의 `obj`에만 풉니다.
+
+```powershell
+& $msbuild .\AramBenchSwap.proj '/t:RestoreNet40;Verify' /v:minimal
+if ($LASTEXITCODE) { throw 'Verification failed.' }
 ```
 
 Release 빌드 결과:
@@ -153,13 +161,21 @@ The selected display mode is saved to `%APPDATA%\AramBenchSwap\settings.txt`.
 
 ## Build And Test
 
-This project currently targets .NET Framework 4.0 and builds with Visual Studio/MSBuild on Windows.
+Use MSBuild from Visual Studio 2022 or Build Tools 2022 on Windows. Run this in PowerShell at the repository root. It runs the .NET Framework 4.0 Debug tests every time and builds the Release app only if they pass.
 
 ```powershell
-& 'C:\Program Files\Microsoft Visual Studio\2022\Community\Msbuild\Current\Bin\MSBuild.exe' .\tests\AramBenchSwap.Tests\AramBenchSwap.Tests.csproj /t:Rebuild /p:Configuration=Debug /v:minimal
-.\tests\AramBenchSwap.Tests\bin\Debug\AramBenchSwap.Tests.exe
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' | Select-Object -First 1
+if (!$msbuild) { throw 'MSBuild not found.' }
+& $msbuild .\AramBenchSwap.proj /v:minimal
+if ($LASTEXITCODE) { throw 'Verification failed.' }
+```
 
-& 'C:\Program Files\Microsoft Visual Studio\2022\Community\Msbuild\Current\Bin\MSBuild.exe' .\src\AramBenchSwap.App\AramBenchSwap.App.csproj /t:Rebuild /p:Configuration=Release /v:minimal
+The default build is offline and incremental. Add `/p:CleanBuild=true` for a full rebuild. If `MSB3644` reports missing .NET 4.0 reference assemblies, run the command below once. It downloads Microsoft’s reference pack 1.0.3 from NuGet, verifies its SHA-512 digest, and extracts it under this repository’s `obj` directory.
+
+```powershell
+& $msbuild .\AramBenchSwap.proj '/t:RestoreNet40;Verify' /v:minimal
+if ($LASTEXITCODE) { throw 'Verification failed.' }
 ```
 
 Release output:

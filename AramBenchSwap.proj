@@ -1,0 +1,30 @@
+<!-- FLEET CI | win medium | risk low -->
+<Project DefaultTargets="Verify" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <_Pack>$(MSBuildThisFileDirectory)obj\net40-1.0.3</_Pack>
+  </PropertyGroup>
+
+  <Target Name="RestoreNet40">
+    <DownloadFile SourceUrl="https://api.nuget.org/v3-flatcontainer/microsoft.netframework.referenceassemblies.net40/1.0.3/microsoft.netframework.referenceassemblies.net40.1.0.3.nupkg"
+                  DestinationFolder="$(_Pack)" DestinationFileName="net40.nupkg" />
+    <VerifyFileHash File="$(_Pack)\net40.nupkg" Algorithm="SHA512" HashEncoding="base64"
+                    Hash="vUXmwPxi7lY1DEmxnrnve/a4JgN/Z1XE6Raozcmlqrf2OZxs9smXBb3Q9y2dZ2lCPtVMyZBRM4jQPBXz04InpQ==" />
+    <Unzip SourceFiles="$(_Pack)\net40.nupkg" DestinationFolder="$(_Pack)" />
+  </Target>
+
+  <Target Name="Verify">
+    <PropertyGroup>
+      <_Refs Condition="'$(TargetFrameworkRootPath)' == '' and Exists('$(_Pack)\build\.NETFramework\v4.0\mscorlib.dll')">TargetFrameworkRootPath=$(_Pack)\build\</_Refs>
+      <_Mode>Build</_Mode>
+      <_Mode Condition="'$(CleanBuild)' == 'true'">Rebuild</_Mode>
+    </PropertyGroup>
+    <MSBuild Projects="tests\AramBenchSwap.Tests\AramBenchSwap.Tests.csproj" Targets="$(_Mode)"
+             Properties="Configuration=Debug;$(_Refs)">
+      <Output TaskParameter="TargetOutputs" ItemName="_Tests" />
+    </MSBuild>
+    <Error Condition="'@(_Tests->Count())' != '1'" Text="Expected one test executable." />
+    <Exec Command="&quot;%(_Tests.FullPath)&quot;" />
+    <MSBuild Projects="src\AramBenchSwap.App\AramBenchSwap.App.csproj" Targets="$(_Mode)"
+             Properties="Configuration=Release;$(_Refs)" />
+  </Target>
+</Project>
